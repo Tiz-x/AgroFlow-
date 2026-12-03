@@ -6,9 +6,17 @@ interface ConfirmModalProps {
   message: string
   onConfirm: () => void
   onCancel: () => void
+  isDanger?: boolean 
 }
 
-export function ConfirmModal({ isOpen, title, message, onConfirm, onCancel }: ConfirmModalProps) {
+export function ConfirmModal({ 
+  isOpen, 
+  title, 
+  message, 
+  onConfirm, 
+  onCancel,
+  isDanger = false // <-- Default to false
+}: ConfirmModalProps) {
   if (!isOpen) return null
 
   return (
@@ -18,7 +26,15 @@ export function ConfirmModal({ isOpen, title, message, onConfirm, onCancel }: Co
         <p className={styles.message}>{message}</p>
         <div className={styles.buttons}>
           <button className={styles.cancelBtn} onClick={onCancel}>Cancel</button>
-          <button className={styles.confirmBtn} onClick={onConfirm}>Confirm</button>
+          
+          {/* Conditionally apply the danger class */}
+          <button 
+            className={`${styles.confirmBtn} ${isDanger ? styles.dangerBtn : ''}`} 
+            onClick={onConfirm}
+          >
+            Confirm
+          </button>
+          
         </div>
       </div>
     </div>

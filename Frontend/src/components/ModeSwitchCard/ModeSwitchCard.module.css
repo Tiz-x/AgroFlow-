@@ -1,0 +1,80 @@
+.card {
+  margin: 12px 14px;
+  padding: 14px;
+  border-radius: 14px;
+  /* Sleek dark background matching the sidebar */
+  background: linear-gradient(145deg, #1a2e1c, #121f14);
+  border: 1px solid rgba(168, 216, 50, 0.2);
+  /* Softer, much smaller shadow */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  color: #fff;
+}
+
+.compact { 
+  margin: 8px 14px; 
+  padding: 12px; 
+}
+
+.title { 
+  font-weight: 700; 
+  font-size: 13.5px; 
+  margin-bottom: 4px; 
+  color: #a8d832; /* Accent color for the title */
+}
+
+.text { 
+  font-size: 11.5px; 
+  line-height: 1.45; 
+  color: #8e9e90; /* Muted text so it doesn't glare */
+  margin-bottom: 12px; 
+}
+
+.compact .text { 
+  margin-bottom: 10px; 
+}
+
+.chips { 
+  display: flex; 
+  gap: 6px; 
+  margin-bottom: 12px; 
+  flex-wrap: wrap; 
+}
+
+.chips span {
+  display: inline-flex; 
+  align-items: center; 
+  gap: 4px;
+  padding: 3px 8px; 
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c9d5cb;
+  font-size: 10.5px; 
+  font-weight: 600;
+}
+
+.btn {
+  width: 100%; 
+  padding: 9px 12px; 
+  border-radius: 10px; 
+  border: 1px solid transparent;
+  background: #a8d832; 
+  color: #121f14; 
+  font-weight: 700; 
+  font-size: 12.5px;
+  cursor: pointer; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #b8e83c;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn:disabled { 
+  opacity: 0.6; 
+  cursor: not-allowed; 
+}

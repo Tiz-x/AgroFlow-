@@ -132,6 +132,10 @@ router.post('/speak', protect, async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'No text provided' });
     }
 
+    if (text.length > 1500) {
+      return res.status(400).json({ error: 'Text is too long' });
+    }
+
     const { audio, mimeType } = await textToSpeech(
       text.trim(),
       language as 'english' | 'yoruba' | 'pidgin',

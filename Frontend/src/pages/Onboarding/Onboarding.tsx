@@ -3,10 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { RiLeafFill } from "react-icons/ri";
 import { BsArrowRight } from "react-icons/bs";
 import { getContentImages } from "../../services/authService";
+import { useSellerEntry } from "../../hooks/useSellerEntry";
+import { ConfirmModal } from "../../components/ConfirmModal/ConfirmModal";
 import styles from "./Onboarding.module.css";
 
 export default function Onboarding() {
   const navigate = useNavigate();
+  const { goSell, askSwitch, confirmSwitch, cancelSwitch } = useSellerEntry();
   const [scrolled, setScrolled] = useState(false);
   const [images, setImages] = useState<Record<string, string>>({});
 
@@ -22,9 +25,21 @@ export default function Onboarding() {
 
   return (
     <div className={styles.page}>
+      <ConfirmModal
+        isOpen={askSwitch}
+        title="Switch to a farmer account?"
+        message="You're signed in as a buyer. We'll log you out so you can create a farmer account."
+        onConfirm={confirmSwitch}
+        onCancel={cancelSwitch}
+      />
+
       {/* ── NAVBAR ─────────────────────────────────── */}
       <nav className={`${styles.navbar} ${scrolled ? styles.navScrolled : ""}`}>
-        <div className={styles.logo}>
+        <div
+          className={styles.logo}
+          onClick={() => navigate("/")}
+          style={{ cursor: "pointer" }}
+        >
           <div className={styles.logoMark}>
             <RiLeafFill size={17} />
           </div>
@@ -32,13 +47,8 @@ export default function Onboarding() {
             AgroFlow<span>+</span>
           </span>
         </div>
+
         <div className={styles.navActions}>
-          <button
-            className={styles.navSignUp}
-            onClick={() => navigate("/register")}
-          >
-            Sign Up
-          </button>
           <button
             className={styles.navLogin}
             onClick={() => navigate("/login")}
@@ -86,18 +96,15 @@ export default function Onboarding() {
             <div className={styles.heroBtns}>
               <button
                 className={styles.btnPrimary}
-                onClick={() => navigate("/register")}
+                onClick={() => navigate("/")}
               >
-                Get Started
+                Browse the Marketplace
                 <div className={styles.btnCircle}>
                   <BsArrowRight size={13} />
                 </div>
               </button>
-              <button
-                className={styles.btnGhost}
-                onClick={() => navigate("/login")}
-              >
-                I already have an account
+              <button className={styles.btnGhost} onClick={goSell}>
+                I'm a farmer: get started
               </button>
             </div>
           </div>
@@ -229,7 +236,12 @@ export default function Onboarding() {
                 tagline: "List & Sell Availability",
               },
             ].map(({ key, cssClass, name, tagline }) => (
-              <div key={name} className={styles.roleCard}>
+              <div
+                key={name}
+                className={styles.roleCard}
+                onClick={() => (name === "Buyers" ? navigate("/") : goSell())}
+                style={{ cursor: "pointer" }}
+              >
                 <div className={styles.rolePhotoWrap}>
                   <div
                     className={`${styles.rolePhoto} ${cssClass}`}

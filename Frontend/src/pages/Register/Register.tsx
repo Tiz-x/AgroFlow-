@@ -12,7 +12,8 @@ import {
   BsExclamationCircle,
   BsGeoAlt,
 } from "react-icons/bs";
-import { authService, getContentImages } from "../../services/authService";
+import { authService, getContentImages, authErrorMessage } from "../../services/authService";
+import { PHONE_RE, cleanPhoneInput } from "../../utils/phone";
 import type { RegisterPayload, UserRole } from "../../types/auth";
 import { CustomSelect } from "../../components/CustomSelect/CustomSelect";
 import styles from "../../styles/auth.module.css";
@@ -38,14 +39,14 @@ function getPasswordStrength(pwd: string): {
   label: string;
   color: string;
 } {
-  const has6 = pwd.length >= 6;
-  const has10 = pwd.length >= 10;
+  const has8 = pwd.length >= 8;
+  const has12 = pwd.length >= 12;
   const hasNum = /[0-9]/.test(pwd);
 
-  if (has6 && hasNum && has10)
+  if (has8 && hasNum && has12)
     return { score: 4, label: "Strong", color: "#2d6a35" };
-  if (has6 && hasNum) return { score: 3, label: "Good", color: "#7db83a" };
-  if (has6 || hasNum) return { score: 2, label: "Fair", color: "#e0b452" };
+  if (has8 && hasNum) return { score: 3, label: "Good", color: "#7db83a" };
+  if (has8 || hasNum) return { score: 2, label: "Fair", color: "#e0b452" };
   if (pwd.length >= 3) return { score: 1, label: "Weak", color: "#e07c52" };
   return { score: 0, label: "Too weak", color: "#e05252" };
 }
@@ -54,13 +55,14 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email);
 }
 
-function isValidPhone(phone: string): boolean {
-  const cleaned = phone.replace(/[\s\-().]/g, "");
-  const nigerianLocal = /^0[7-9][01]\d{8}$/.test(cleaned);
-  const nigerianIntlPlus = /^\+234[7-9][01]\d{8}$/.test(cleaned);
-  const nigerianIntlNoPlus = /^234[7-9][01]\d{8}$/.test(cleaned);
-  const genericIntl = /^\+\d{7,15}$/.test(cleaned);
-  return nigerianLocal || nigerianIntlPlus || nigerianIntlNoPlus || genericIntl;
+function fieldErrorFromMessage(message: string): Record<string, string> | null {
+  const m = message.toLowerCase();
+  if (m.includes("email already")) return { email: "This email is already registered. Try signing in instead." };
+  if (m.includes("phone number already")) return { phone: "This phone number is already registered. Try signing in instead." };
+  if (m.includes("valid email")) return { email: message };
+  if (m.includes("valid phone")) return { phone: message };
+  if (m.includes("password must")) return { password: message };
+  return null;
 }
 
 export default function Register() {
@@ -78,7 +80,7 @@ export default function Register() {
     email: "",
     phone: "",
     password: "",
-    location: "", // Add location field
+    location: "",
   });
 
   useEffect(() => {
@@ -107,21 +109,22 @@ export default function Register() {
 
     if (!form.phone.trim()) {
       e.phone = "Phone number is required";
-    } else if (!isValidPhone(form.phone.trim())) {
-      e.phone =
-        "Enter a valid phone number (e.g. 08012345678 or +2348012345678)";
+    } else if (!PHONE_RE.test(form.phone)) {
+      e.phone = "Enter a valid phone number starting with 0 (e.g. 08012345678)";
     }
 
     const pwd = form.password;
     if (!pwd) {
       e.password = "Password is required";
-    } else if (pwd.length < 6) {
-      e.password = "Password must be at least 6 characters";
+    } else if (pwd.length < 8) {
+      // The API rejects anything under 8 (MIN_PASSWORD_LENGTH). Accepting 6
+      // here meant a 6- or 7-character password passed client validation and
+      // then failed at the server with a duplicate-looking error.
+      e.password = "Password must be at least 8 characters";
     } else if (!/[0-9]/.test(pwd)) {
       e.password = "Password must include at least one number";
     }
 
-    // Validate location
     if (!form.location) {
       e.location = "Please select your location in Akure";
     }
@@ -133,8 +136,13 @@ export default function Register() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setApiError("");
-    if (!validate()) return;
+
+    if (!validate()) {
+      return;
+    }
+
     setLoading(true);
+
     try {
       const role = tab;
       const payload: RegisterPayload = {
@@ -145,24 +153,27 @@ export default function Register() {
         role,
         location: form.location,
       };
+
       const res = await authService.register(payload);
+
       authService.saveSession(res);
       const userRole = res.user.role as UserRole;
 
-      // Redirect based on role
+      // Redirect based on role with replace: true
       if (userRole === "farmer") {
-        navigate("/farmer");
+        navigate("/farmer/dashboard", { replace: true });
       } else if (userRole === "buyer") {
-        navigate("/buyer");
+        navigate("/buyer/dashboard", { replace: true });
+      } else if (userRole === "seller") {
+        navigate("/seller/dashboard", { replace: true });
       } else {
-        navigate("/farmer"); // fallback
+        navigate("/farmer/dashboard", { replace: true });
       }
     } catch (err: unknown) {
-      setApiError(
-        err instanceof Error
-          ? err.message
-          : "Registration failed. Please try again.",
-      );
+      const message = authErrorMessage(err, "register");
+      const fieldErrors = fieldErrorFromMessage(message);
+      if (fieldErrors) setErrors(fieldErrors);
+      else setApiError(message);
     } finally {
       setLoading(false);
     }
@@ -329,9 +340,11 @@ export default function Register() {
                   <input
                     className={`${styles.fieldInput} ${errors["phone"] ? styles.fieldError : ""}`}
                     type="tel"
-                    placeholder="+234 800 000 0000"
+                    inputMode="numeric"
+                    maxLength={11}
+                    placeholder="08012345678"
                     value={form.phone}
-                    onChange={(e) => set("phone", e.target.value)}
+                    onChange={(e) => set("phone", cleanPhoneInput(e.target.value))}
                     autoComplete="tel"
                   />
                 </div>
@@ -355,9 +368,6 @@ export default function Register() {
                   />
                 </div>
                 {err("location")}
-                {/* <div className={styles.fieldHint}>
-    This helps us find nearby sellers and buyers for you
-  </div> */}
               </div>
 
               <div className={styles.fieldGroup}>
@@ -369,7 +379,7 @@ export default function Register() {
                   <input
                     className={`${styles.fieldInput} ${errors["password"] ? styles.fieldError : ""}`}
                     type={showPwd ? "text" : "password"}
-                    placeholder="Min 6 chars + at least one number"
+                    placeholder="Min 8 chars + at least one number"
                     value={form.password}
                     onChange={(e) => set("password", e.target.value)}
                     autoComplete="new-password"
@@ -409,8 +419,8 @@ export default function Register() {
                     <div className={styles.pwdReqs}>
                       {[
                         {
-                          label: "At least 6 characters",
-                          pass: form.password.length >= 6,
+                          label: "At least 8 characters",
+                          pass: form.password.length >= 8,
                         },
                         {
                           label: "At least one number (0–9)",
